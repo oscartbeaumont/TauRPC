@@ -344,7 +344,7 @@ fn generate_function_field(
         format!("({args}) => Promise<{return_ty}>")
     };
 
-    let mut field = Field::new(DataType::Reference(define(field_type).into()));
+    let mut field = Field::new(DataType::Reference(define(field_type)));
     field.docs = procedure.docs().to_owned().into();
     Ok((name.to_string(), field))
 }
@@ -392,8 +392,8 @@ fn render_reference_dt(dt: &DataType, exporter: &FrameworkExporter) -> Result<St
     {
         let generic = if let NamedReferenceType::Reference { generics, .. } = &r.inner {
             if let Some((_, dt)) = generics.first() {
-                match &dt {
-                    DataType::Reference(r) => exporter.reference(r)?,
+                match dt {
+                    DataType::Reference(_) => exporter.reference(dt)?,
                     dt => exporter.inline(dt)?,
                 }
             } else {
@@ -407,7 +407,7 @@ fn render_reference_dt(dt: &DataType, exporter: &FrameworkExporter) -> Result<St
     }
 
     match dt {
-        DataType::Reference(r) => exporter.reference(r),
+        DataType::Reference(_) => exporter.reference(dt),
         dt => exporter.inline(dt),
     }
 }
