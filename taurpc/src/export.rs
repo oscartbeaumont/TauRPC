@@ -239,7 +239,7 @@ impl SpectaFormat {
 }
 
 impl Format for SpectaFormat {
-    fn map_types(&'_ self, types: &Types) -> Result<Cow<'_, Types>, specta::FormatError> {
+    fn map_types<'a>(&'a self, types: &'a Types) -> Result<Cow<'a, Types>, specta::FormatError> {
         let types = if self.specta_phases_enabled {
             specta_serde::PhasesFormat.map_types(types)
         } else {
@@ -249,18 +249,31 @@ impl Format for SpectaFormat {
         Ok(Cow::Owned(self.remapper.remap_types(types.into_owned())))
     }
 
-    fn map_type(
-        &'_ self,
-        types: &Types,
-        dt: &DataType,
-    ) -> Result<Cow<'_, DataType>, specta::FormatError> {
-        let dt = if self.specta_phases_enabled {
+    fn map_type<'a>(
+        &'a self,
+        types: &'a Types,
+        dt: &'a DataType,
+    ) -> Result<Cow<'a, DataType>, specta::FormatError> {
+        let mapped = if self.specta_phases_enabled {
             specta_serde::PhasesFormat.map_type(types, dt)?
         } else {
             specta_serde::Format.map_type(types, dt)?
         };
 
-        Ok(Cow::Owned(self.remapper.remap_dt(dt.into_owned())))
+        // `Types::format` descends into a node only when `map_type` returns it unchanged,
+        // so hand back the input itself when neither serde nor the remapper changed it.
+        let remapped = self.remapper.remap_dt(mapped.into_owned());
+        if remapped == *dt {
+            Ok(Cow::Borrowed(dt))
+        } else {
+            Ok(Cow::Owned(remapped))
+        }
+    }
+
+    // `map_types` already returns every declaration serde-formatted and remapped, so
+    // `Types::format` can skip walking the declarations through `map_type` again.
+    fn map_types_formats_declarations(&self) -> bool {
+        true
     }
 }
 
