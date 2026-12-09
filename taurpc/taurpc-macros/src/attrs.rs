@@ -116,7 +116,8 @@ impl Parse for MethodAttrs {
                 }
             }
             if !attr.path().is_ident("taurpc") {
-                // Forward non-taurpc attributes (like #[allow(...)], #[cfg(...)], etc.) to generated code
+                // Forward non-taurpc attributes (like #[allow(...)] or #[deprecated]) to generated code.
+                // `#[cfg]` is forwarded too, but procedures don't support it (see `procedures`).
                 res.passthrough_attrs.push(attr);
                 continue;
             }
