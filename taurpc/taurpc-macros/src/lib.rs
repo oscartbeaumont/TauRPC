@@ -146,7 +146,9 @@ fn transform_method(method: &mut ImplItemFn) -> ImplItemType {
     }};
 
     // generate and return type declaration for return type.
+    // The return type may be deprecated; naming it here isn't the user's call site.
     let t = parse_quote! {
+        #[allow(deprecated)]
         type #fut_ident = ::core::pin::Pin<Box<dyn ::core::future::Future<Output = #ret> + ::core::marker::Send>>;
     };
 

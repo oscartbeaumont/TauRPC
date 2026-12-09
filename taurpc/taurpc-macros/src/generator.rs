@@ -66,7 +66,7 @@ impl ProceduresGenerator<'_> {
                 let future_type_ident = method_fut_ident(ident);
 
                 Some(quote_spanned! {*span=>
-                    #[allow(non_camel_case_types)]
+                    #[allow(non_camel_case_types, deprecated)]
                     #[doc = #ty_doc]
                     type #future_type_ident: std::future::Future<Output = #output_ty> + Send;
 
@@ -128,7 +128,8 @@ impl ProceduresGenerator<'_> {
         quote! {
             #[derive(taurpc::serde::Serialize, Clone)]
             #[serde(tag = "proc_name", content = "input_type")]
-            #[allow(non_camel_case_types)]
+            // A procedure may take or return a deprecated type; using it here isn't the user's call site.
+            #[allow(non_camel_case_types, deprecated)]
             #vis enum #inputs_ident {
                 #( #inputs ),*
             }
@@ -155,7 +156,7 @@ impl ProceduresGenerator<'_> {
         quote! {
             #[derive(taurpc::serde::Serialize)]
             #[serde(tag = "proc_name", content = "output_type")]
-            #[allow(non_camel_case_types)]
+            #[allow(non_camel_case_types, deprecated)]
             #vis enum #outputs_ident {
                 #( #outputs ),*
             }
@@ -341,8 +342,8 @@ impl ProceduresGenerator<'_> {
                     }
                 };
 
-                // Mirrors how `#[specta::specta]` folded doc comments, including dropping a
-                // leading blank `///` line, so the generated docs stay unchanged.
+                // Mirrors how `#[specta::specta]` folded doc comments, including dropping any
+                // leading blank `///` lines, so the generated docs stay unchanged.
                 let docs = attrs
                     .comments
                     .iter()
@@ -416,7 +417,8 @@ impl ProceduresGenerator<'_> {
                     #serialized_args_map.to_string()
                 }
 
-                fn collect_fn_types(mut types: &mut taurpc::specta::Types) -> Vec<taurpc::TauRpcFunction> {
+                #[allow(deprecated)]
+                fn collect_fn_types(types: &mut taurpc::specta::Types) -> Vec<taurpc::TauRpcFunction> {
                     vec![
                         #( #fn_types ),*
                     ]
